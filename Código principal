@@ -1,0 +1,126 @@
+// Universidad del Valle de Guatemala
+// BE3029 - Electronica Digital 2
+// Amy Velásquez
+// Laboratorio 6
+// 23/09/2025
+// Librerias
+#include <Arduino.h>
+#include <stdint.h>
+#include <LiquidCrystal.h>
+
+// Definiciones
+#define rs 26
+#define en 25
+#define d4 33
+#define d5 32
+#define d6 22
+#define d7 23
+
+#define pot1 15
+#define pot2 35
+
+#define ledr 14
+#define leda 12
+#define ledv 27
+
+#define pwmChannel1 0 
+#define pwmChannel2 1 
+#define pwmChannel3 2 
+
+#define freqPWM 100
+#define resPWM 8
+#define delayBounce 250
+
+// Variables globales
+volatile int32_t contador = 0;
+LiquidCrystal lcd(rs, en, d4, d5, d6, d7);
+
+int P1=0;
+int P2=0;
+int intenlv=0;
+int intenlr=0;
+volatile uint32_t lastTime = 0;
+volatile uint32_t lastTime1 = 0;
+
+void initPWM(void);
+
+// Setup
+void setup() {
+  Serial.begin(115200);
+  initPWM();
+  lcd.begin(16, 2);
+}
+
+// Loop principal
+void loop() {
+//adquirir valores de los pots
+  P1= analogRead(pot1);
+  intenlv= map(P1,0,4095,0,255);
+  P2= analogRead(pot2);
+  intenlr= map(P2,0,4095,0,255);
+//Para UART
+if (Serial.available()){
+  char signo = Serial.read();
+if (signo == '+' ){
+ contador++;
+ if (contador > 255){ 
+      contador = 255;
+}
+}
+if (signo == '-' ){
+ contador--;
+ if (contador< 0){ 
+      contador = 0;
+    }
+}
+}
+  ledcWrite(pwmChannel1, intenlv);  // Rojo
+  ledcWrite(pwmChannel2, intenlr);  // Verde
+  ledcWrite(pwmChannel3, contador);  // Azul
+
+//imprimir en la pantalla
+  lcd.setCursor(0,0);
+  lcd.print("InR:");
+  lcd.setCursor(6,0);
+  lcd.print("InV:");
+  lcd.setCursor(11,0);
+  lcd.print("InA:");
+
+
+  uint32_t CurrentTime = millis();
+if (CurrentTime - lastTime > 500) {
+  Serial.print("Intensidad del LED verde: ");
+  Serial.print(intenlv);
+  Serial.print("  Intensidad del LED rojo: ");
+  Serial.print(intenlr);
+  Serial.print("  Intensidad del LED azul: ");
+  Serial.println(contador);
+  lcd.clear();
+
+  lcd.setCursor(0,1);
+  lcd.print(intenlr);
+
+  lcd.setCursor(6,1);
+  lcd.print(intenlv);
+
+  lcd.setCursor(11,1);
+  lcd.print(contador);
+
+  lastTime=CurrentTime;
+}
+
+}
+void initPWM(void) {
+  ledcSetup(pwmChannel1, freqPWM, resPWM);
+  ledcAttachPin(ledv, pwmChannel1);
+  ledcWrite(pwmChannel1, 0);
+
+  ledcSetup(pwmChannel2, freqPWM, resPWM);
+  ledcAttachPin(ledr, pwmChannel2);
+  ledcWrite(pwmChannel2, 0);
+
+  ledcSetup(pwmChannel3, freqPWM, resPWM);
+  ledcAttachPin(leda, pwmChannel3);
+  ledcWrite(pwmChannel3, 0);
+}
+
